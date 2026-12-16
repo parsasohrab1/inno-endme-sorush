@@ -14,3 +14,17 @@ This is an engineering MVP using fictional data only, not a medical device clear
 
 ## Structure
 `frontend/` dashboard; `backend/` API and synthetic fixtures; `docs/BRS/` business requirements; `docs/SRS/` software requirements; `docs/validation/` clinical safety and TRL5 plan; `data/synthetic/` data notes.
+
+
+## Public research datasets
+
+To download the real, de-identified research benchmarks used in the Research Data dashboard:
+
+```powershell
+pip install -r backend/requirements.txt
+python scripts/download_public_datasets.py
+```
+
+The downloader retrieves UCI Thyroid Disease (ID 102) and Pima Indians Diabetes (ID 17), writes CSV files plus a SHA-256 manifest under `data/real/`, and exposes dataset metadata/preview through `GET /api/datasets`. Start the API and select **Research Data** in the left navigation. CI also downloads the same datasets and stores them as a 90-day workflow artifact.
+
+These are public research benchmarks, not real-time clinical records or patient-specific data. Do not use them for diagnosis or treatment. Public benchmark integration does not itself establish TRL 5.
