@@ -77,7 +77,7 @@ def hormones(patient_id: str):
 def datasets():
     manifest_path=REAL_DATA / "manifest.json"
     if not manifest_path.exists():
-        return {"available":False,"datasets":[],"message":"Public datasets not downloaded yet. Run: python scripts/download_public_datasets.py"}
+        return {"available":False,"datasets":[],"data_type":"public_deidentified_research","clinical_use":False,"message":"Public datasets not downloaded yet. Run: python scripts/download_public_datasets.py"}
     records=json.loads(manifest_path.read_text(encoding="utf-8"))
     results=[]
     for item in records:
