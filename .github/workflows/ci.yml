@@ -20,6 +20,10 @@ jobs:
         run: python scripts/download_public_datasets.py
       - name: Download CDC NHANES public research data
         run: python scripts/download_nhanes_public_data.py
+      - name: Download real public CGM readings (BIG IDEAs)
+        run: python scripts/download_big_ideas_cgm.py
+      - name: Evaluate longitudinal research baselines
+        run: python scripts/evaluate_longitudinal_models.py
       - uses: actions/upload-artifact@v4
         with:
           name: endomind360-synthetic-and-public-datasets
