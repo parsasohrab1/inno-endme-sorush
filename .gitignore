@@ -7,3 +7,8 @@ dist/
 .env
 *.db
 .DS_Store
+data/real/authorized_clinical/
+data/real/big_ideas_cgm/
+data/real/nhanes_2017_2018/
+data/real/uci/
+data/real/model_evaluation/
