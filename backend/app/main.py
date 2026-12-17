@@ -11,6 +11,7 @@ SYNTHETIC_DATA = ROOT / "data" / "synthetic"
 CGM_DATA = REAL_DATA / "big_ideas_cgm"
 CLINICAL_DATA = REAL_DATA / "authorized_clinical" / "longitudinal_measurements.csv"
 MODEL_REPORT = REAL_DATA / "model_evaluation" / "evaluation_report.json"
+CLINICIAN_PACK = ROOT / "docs" / "validation" / "test-cases" / "manifest.json"
 app = FastAPI(title="EndoMind 360 API", version="0.3.0", description="Clinician-supervised endocrine research dashboard; not for clinical use.")
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173","http://127.0.0.1:5173"], allow_credentials=False, allow_methods=["GET"], allow_headers=["*"])
 
@@ -182,10 +183,27 @@ def model_evaluation():
         return {"available": False, "status": "not_run", "clinical_use": False}
     return {"available": True, **report, "clinical_use": False}
 
+@app.get("/api/validation/status")
+def validation_status():
+    pack = read_json(CLINICIAN_PACK, {})
+    return {
+        "trl_target": 6,
+        "trl_status": "target_validation_in_progress",
+        "protocol": "docs/validation/ENDOCRINOLOGIST-VALIDATION-PROTOCOL.md",
+        "physician_review": "not_started",
+        "scenario_pack_generated": bool(pack),
+        "scenario_count": pack.get("case_count", 0),
+        "modules_covered": pack.get("modules", 0),
+        "acceptance_criteria": 8,
+        "clinical_validation": False,
+        "patient_data_required_for_current_review_sprint": False,
+        "notice": "TRL 6 is not achieved until relevant-workflow demonstration and all evidence gates pass."
+    }
+
 @app.get("/api/analytics/overview")
 def analytics():
     synthetic=read_json(SYNTHETIC_DATA / "manifest.json", {})
     records=public_dataset_records()
     evaluation = read_json(MODEL_REPORT, {})
     cgm = read_json(CGM_DATA / "manifest.json", {})
-    return {"synthetic_patient_count":synthetic.get("patients",len(data.PATIENTS)),"module_count":len(MODULES),"public_dataset_count":len(records),"real_cgm_readings":cgm.get("readings",0),"authorized_clinical_data_available":CLINICAL_DATA.exists(),"model_evaluation_available":bool(evaluation),"data_mode":"synthetic_plus_public_research","clinical_outcomes_validated":False,"trl5_status":"in_progress_not_verified"}
+    return {"synthetic_patient_count":synthetic.get("patients",len(data.PATIENTS)),"module_count":len(MODULES),"public_dataset_count":len(records),"real_cgm_readings":cgm.get("readings",0),"authorized_clinical_data_available":CLINICAL_DATA.exists(),"model_evaluation_available":bool(evaluation),"data_mode":"synthetic_plus_public_research","clinical_outcomes_validated":False,"trl_target":6,"trl_status":"target_validation_in_progress"}
