@@ -8,6 +8,9 @@ from . import data
 ROOT = Path(__file__).resolve().parents[2]
 REAL_DATA = ROOT / "data" / "real"
 SYNTHETIC_DATA = ROOT / "data" / "synthetic"
+CGM_DATA = REAL_DATA / "big_ideas_cgm"
+CLINICAL_DATA = REAL_DATA / "authorized_clinical" / "longitudinal_measurements.csv"
+MODEL_REPORT = REAL_DATA / "model_evaluation" / "evaluation_report.json"
 app = FastAPI(title="EndoMind 360 API", version="0.3.0", description="Clinician-supervised endocrine research dashboard; not for clinical use.")
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173","http://127.0.0.1:5173"], allow_credentials=False, allow_methods=["GET"], allow_headers=["*"])
 
@@ -36,6 +39,15 @@ def public_dataset_records():
     records = []
     for manifest_path in (REAL_DATA / "manifest.json", REAL_DATA / "nhanes_2017_2018" / "manifest.json"):
         records.extend(read_json(manifest_path, []))
+    cgm_manifest = read_json(CGM_DATA / "manifest.json", {})
+    if cgm_manifest:
+        records.append({
+            **cgm_manifest,
+            "file": "big_ideas_cgm/cgm_readings.csv",
+            "rows": cgm_manifest.get("readings", 0),
+            "columns": 7,
+            "modules": cgm_manifest.get("modules", ["GlycoAI"])
+        })
     return records
 
 @app.get("/api/health")
@@ -120,15 +132,30 @@ def data_sources():
             "dataset_count": len(public),
             "datasets": [{"dataset_id":x.get("dataset_id",x.get("slug")),"name":x.get("name",x.get("file_code")),"modules":x.get("modules",[]),"rows":x.get("rows"),"source_url":x.get("source_url")} for x in public]
         },
+        "real_cgm": {
+            "available": (CGM_DATA / "cgm_readings.csv").exists(),
+            "manifest": read_json(CGM_DATA / "manifest.json", {}),
+            "notice": "Public de-identified research CGM; small high-normal/prediabetes cohort, not a clinical-site feed."
+        },
         "authorized_clinical_site_data": {
-            "available": False,
-            "notice": "Not connected. Requires partner authorization, governance approval and secure integration."
+            "available": CLINICAL_DATA.exists(),
+            "file_present": CLINICAL_DATA.exists(),
+            "notice": "Only approved de-identified partner/EHR exports. Never commit patient-level files to Git."
         },
         "clinical_use": False
     }
+
+@app.get("/api/model-evaluation")
+def model_evaluation():
+    report = read_json(MODEL_REPORT, {})
+    if not report:
+        return {"available": False, "status": "not_run", "clinical_use": False}
+    return {"available": True, **report, "clinical_use": False}
 
 @app.get("/api/analytics/overview")
 def analytics():
     synthetic=read_json(SYNTHETIC_DATA / "manifest.json", {})
     records=public_dataset_records()
-    return {"synthetic_patient_count":synthetic.get("patients",len(data.PATIENTS)),"module_count":len(MODULES),"public_dataset_count":len(records),"data_mode":"synthetic_plus_public_research","clinical_outcomes_validated":False,"trl5_status":"in_progress_not_verified"}
+    evaluation = read_json(MODEL_REPORT, {})
+    cgm = read_json(CGM_DATA / "manifest.json", {})
+    return {"synthetic_patient_count":synthetic.get("patients",len(data.PATIENTS)),"module_count":len(MODULES),"public_dataset_count":len(records),"real_cgm_readings":cgm.get("readings",0),"authorized_clinical_data_available":CLINICAL_DATA.exists(),"model_evaluation_available":bool(evaluation),"data_mode":"synthetic_plus_public_research","clinical_outcomes_validated":False,"trl5_status":"in_progress_not_verified"}
