@@ -37,7 +37,8 @@ def download(session: requests.Session, url: str, path: Path) -> None:
     candidates = [url]
     if url.startswith("https://physionet.org/files/"):
         object_key = url.split("/files/", 1)[1]
-        candidates.append("https://physionet-open.s3.us-east-1.amazonaws.com/" + object_key)
+        aws_url = "https://physionet-open.s3.us-east-1.amazonaws.com/" + object_key
+        candidates = [aws_url, url]
     for candidate in candidates:
         try:
             response = session.get(candidate, timeout=90)
