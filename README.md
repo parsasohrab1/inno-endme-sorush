@@ -61,3 +61,18 @@ This is an engineering/research MVP, not a medical device cleared for clinical u
 
 ## Structure
 `frontend/` dashboard; `backend/` API and synthetic fixtures; `scripts/` reproducible synthetic generation and public-data acquisition; `docs/BRS/` business requirements; `docs/SRS/` software requirements; `docs/validation/` safety and TRL5 plan; `docs/DATA-COVERAGE-MATRIX.md` module-by-module data coverage.
+
+
+## Endocrinologist-led validation and TRL 6 target
+
+A structured expert-validation protocol is available at [ENDOCRINOLOGIST-VALIDATION-PROTOCOL.md](docs/validation/ENDOCRINOLOGIST-VALIDATION-PROTOCOL.md). It defines the endocrinologist's review tasks, a live relevant-workflow demonstration, privacy boundaries, eight acceptance criteria and a 10-working-day plan.
+
+Generate the 30-case review pack (3 cases for each of the 10 modules):
+
+```powershell
+python scripts/generate_clinician_validation_pack.py
+```
+
+The generated JSON/CSV and SHA-256 manifest are placed under `docs/validation/test-cases/`. These are scenario templates, not real patient cases or clinical evidence. The physician records Pass / Pass with changes / Fail and findings; the engineering team resolves Critical/Major issues and reruns tests.
+
+**Current status: TRL 6 target — validation in progress.** Do not claim TRL 6 demonstrated until the prototype has been run in a relevant endocrinology workflow and all TRL6-01…TRL6-08 evidence gates pass. A physician signature alone is not sufficient. Without longitudinal real TSH/FT4, weight/lab and hormone data, Thyroid AI, Metabolic Twin and HormoneTrack cannot claim validated individual prediction accuracy. No identifiable patient data may be sent to GitHub, email or chat.
