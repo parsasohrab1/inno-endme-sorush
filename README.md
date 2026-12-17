@@ -27,25 +27,31 @@ Creates a deterministic fictional cohort, repeated endocrine/metabolic observati
 ```powershell
 python scripts/download_public_datasets.py
 python scripts/download_nhanes_public_data.py
+python scripts/download_big_ideas_cgm.py
+python scripts/evaluate_longitudinal_models.py
 ```
 
-The UCI connector retrieves Thyroid Disease (ID 102) and Pima Indians Diabetes (ID 17). The CDC NHANES connector retrieves 2017-2018 public-use files for demographics, body measures, HbA1c, fasting glucose, sex-steroid hormones, diabetes questionnaire and triglycerides/LDL. It stores original XPT files, CSV exports, source URLs, row/column counts and SHA-256 checksums under `data/real/`.
+The UCI connector retrieves Thyroid Disease (ID 102) and Pima Indians Diabetes (ID 17). The CDC NHANES connector retrieves 2017-2018 public-use files for demographics, body measures, HbA1c, fasting glucose, sex-steroid hormones, diabetes questionnaire and triglycerides/LDL. The BIG IDEAs connector downloads the 16 small Dexcom CGM files (not the full 34 GB wearable archive) from PhysioNet v1.1.3, normalizes EGV records, and stores source/license/checksum metadata. It stores original XPT files, CSV exports, source URLs, row/column counts and SHA-256 checksums under `data/real/`.
 
 NHANES is de-identified population survey data and is primarily cross-sectional; it is not an individual longitudinal EHR or CGM dataset. Use codebooks, sample eligibility, assay detection-limit codes, survey weights, strata and PSU as appropriate. The UCI thyroid benchmark is not a contemporary longitudinal thyroid lab panel. See [the full module coverage and limitations matrix](docs/DATA-COVERAGE-MATRIX.md).
 
 ### Module coverage summary
 
 - **EndoLab AI:** synthetic longitudinal lab observations; public NHANES laboratory and UCI thyroid benchmarks.
-- **GlycoAI:** synthetic HbA1c/glucose/CGM-like traces; NHANES HbA1c and fasting glucose plus UCI Pima.
-- **Thyroid AI:** synthetic repeated TSH/FT4/FT3; UCI Thyroid Disease benchmark, with dataset limitations.
-- **Metabolic Twin / Obesity Intelligence:** synthetic repeated weight/BMI/waist/lipids; NHANES body measures and metabolic labs.
-- **HormoneTrack:** synthetic repeated hormone observations; NHANES surplus sex-steroid panel.
+- **GlycoAI:** real de-identified Dexcom G6 CGM from BIG IDEAs (16 high-normal/prediabetes participants, about 8-10 days each), plus NHANES HbA1c/fasting glucose and UCI Pima. This is a small prediabetes-risk research cohort, not a type 1/type 2 treatment cohort.
+- **Thyroid AI:** UCI benchmark plus a governed import/evaluation lane for authorized longitudinal TSH/FT4/FT3 EHR extracts. No open patient-level longitudinal thyroid cohort is bundled; MIMIC-IV requires credentialing and a DUA.
+- **Metabolic Twin / Obesity Intelligence:** synthetic repeated weight/BMI/waist/lipids and public NHANES population measures. Within-person forecasting requires authorized longitudinal clinical weight/lab exports.
+- **HormoneTrack:** synthetic repeated hormone observations and NHANES surplus sex-steroid panel; longitudinal clinical hormone trajectories require an authorized EHR export.
 - **Clinical Copilot:** synthetic workflow fixtures and public scientific documentation only; no patient-specific generated advice.
 - **Patient 360:** synthetic longitudinal patient profiles; NHANES files joinable by SEQN within the same cycle (SEQN is not a clinical ID).
 - **Doctor Analytics:** synthetic clinic-workflow events and public dataset metadata; no real clinic operations data.
 - **Research Data:** provenance, manifests, checksums and data-quality research metadata for both lanes.
 
-### 3. Authorized clinical-site data (not included)
+### 3. Longitudinal research evaluation and authorized clinical data
+
+Run `python scripts/evaluate_longitudinal_models.py` after downloading BIG IDEAs and, where authorized, placing a de-identified longitudinal export at `data/real/authorized_clinical/longitudinal_measurements.csv`. The script uses chronological within-subject holdout and reports MAE/RMSE only when repeated observations are sufficient. It is a research linear-trend baseline, not clinical validation. Required schema, MIMIC-IV query example, governance and limitations are documented in [CLINICAL-DATA-ACCESS.md](docs/validation/CLINICAL-DATA-ACCESS.md).
+
+### 4. Authorized clinical-site data (not included)
 
 Real local patient records are not bundled or fabricated. A separate site-data lane requires a clinical partner, ethics/privacy approvals, data-use agreements, appropriate de-identification, security controls and a validation protocol.
 
