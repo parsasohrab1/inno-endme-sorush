@@ -10,9 +10,12 @@ import argparse
 import csv
 import hashlib
 import json
+import time
 from pathlib import Path
 from datetime import datetime
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data" / "real" / "big_ideas_cgm"
@@ -47,6 +50,12 @@ def main() -> None:
         raise SystemExit("Participant IDs must be 001..016")
     OUT.mkdir(parents=True, exist_ok=True)
     session = requests.Session()
+    retry = Retry(total=6, connect=6, read=6, backoff_factor=1.5,
+                  status_forcelist=(429, 500, 502, 503, 504),
+                  allowed_methods=frozenset(["GET"]))
+    adapter = HTTPAdapter(max_retries=retry)
+    session.mount("https://", adapter)
+    session.mount("http://", adapter)
     session.headers["User-Agent"] = "EndoMind360-research-data-acquisition/1.0"
     demo_path = OUT / "Demographics.csv"
     if not demo_path.exists():
@@ -70,6 +79,7 @@ def main() -> None:
             raw = OUT / f"Dexcom_{pid}.csv"
             if not raw.exists():
                 download(session, f"{BASE}/{pid}/Dexcom_{pid}.csv", raw)
+            time.sleep(0.35)
             raw_files.append({
                 "file": raw.name, "sha256": sha256(raw),
                 "source_url": f"{BASE}/{pid}/Dexcom_{pid}.csv"
