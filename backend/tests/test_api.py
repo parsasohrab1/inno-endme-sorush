@@ -5,13 +5,14 @@ client=TestClient(app)
 def test_health_reports_research_and_synthetic_sources():
     r=client.get("/api/health")
     assert r.status_code==200
-    assert r.json()["data_mode"]=="public_research_plus_synthetic_demo"
+    assert r.json()["data_mode"]=="synthetic_plus_public_research"
     assert r.json()["clinical_use"] is False
 
 def test_ten_modules_including_research_data():
     modules=client.get("/api/modules").json()
     assert len(modules)==10
     assert any(m["id"]=="datasets" for m in modules)
+    assert all(m.get("description") for m in modules)
 
 def test_patient_labs():
     assert client.get("/api/patients/ENDO-001").status_code==200
@@ -29,3 +30,11 @@ def test_dataset_registry_is_safe_when_not_downloaded():
     body=client.get("/api/datasets").json()
     assert body["clinical_use"] is False
     assert "datasets" in body
+    assert body["data_type"]=="public_deidentified_research"
+
+def test_data_sources_separate_synthetic_public_and_site_data():
+    body=client.get("/api/data-sources").json()
+    assert body["clinical_use"] is False
+    assert "synthetic" in body
+    assert "public_research" in body
+    assert body["authorized_clinical_site_data"]["available"] is False
