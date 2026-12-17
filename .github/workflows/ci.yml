@@ -22,6 +22,8 @@ jobs:
         run: python scripts/download_nhanes_public_data.py
       - name: Download real public CGM readings (BIG IDEAs)
         run: python scripts/download_big_ideas_cgm.py
+      - name: Validate authorized clinical import boundary
+        run: python scripts/validate_clinical_import.py
       - name: Evaluate longitudinal research baselines
         run: python scripts/evaluate_longitudinal_models.py
       - uses: actions/upload-artifact@v4
