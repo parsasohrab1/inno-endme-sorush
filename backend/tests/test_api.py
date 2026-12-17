@@ -59,3 +59,12 @@ def test_public_cgm_endpoint_is_explicit_when_not_downloaded():
     if body["available"]:
         assert body["reading_count"] >= len(body["readings_preview"])
         assert body["participant_count"] > 0
+
+
+def test_validation_status_is_honest_before_physician_review():
+    body=client.get("/api/validation/status").json()
+    assert body["trl_target"] == 6
+    assert body["trl_status"] == "target_validation_in_progress"
+    assert body["physician_review"] == "not_started"
+    assert body["clinical_validation"] is False
+    assert body["patient_data_required_for_current_review_sprint"] is False
