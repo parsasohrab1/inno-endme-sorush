@@ -50,13 +50,27 @@ def evaluate_series(series: dict[str, list[tuple[datetime, float]]], horizon_poi
         origin = train[0][0]
         train_xy = [((dt - origin).total_seconds() / 86400.0, val) for dt, val in train]
         test_xy = [((dt - origin).total_seconds() / 86400.0, val) for dt, val in test]
-        # Forecast each held-out observation from the history available before it.
-        for idx, (x, actual) in enumerate(test_xy):
-            history = train_xy + test_xy[:idx]
-            if len(history) < 4:
-                continue
-            predicted = linear_forecast(history, x)
+        # Incremental OLS sufficient statistics: O(1) per held-out point,
+        # while ensuring each prediction sees only earlier observations.
+        n = float(len(train_xy))
+        sx = sum(x for x, _ in train_xy)
+        sy = sum(y for _, y in train_xy)
+        sxx = sum(x * x for x, _ in train_xy)
+        sxy = sum(x * y for x, y in train_xy)
+        for x, actual in test_xy:
+            denom = n * sxx - sx * sx
+            if n < 4 or abs(denom) < 1e-12:
+                predicted = sy / n if n else actual
+            else:
+                slope = (n * sxy - sx * sy) / denom
+                intercept = (sy - slope * sx) / n
+                predicted = intercept + slope * x
             errors.append((actual - predicted, actual))
+            n += 1
+            sx += x
+            sy += actual
+            sxx += x * x
+            sxy += x * actual
         if test_xy:
             subjects += 1
     if not errors:
