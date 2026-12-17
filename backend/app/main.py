@@ -7,25 +7,40 @@ from . import data
 
 ROOT = Path(__file__).resolve().parents[2]
 REAL_DATA = ROOT / "data" / "real"
-app = FastAPI(title="EndoMind 360 API", version="0.2.0", description="Clinician-supervised endocrine research dashboard; not for clinical use.")
+SYNTHETIC_DATA = ROOT / "data" / "synthetic"
+app = FastAPI(title="EndoMind 360 API", version="0.3.0", description="Clinician-supervised endocrine research dashboard; not for clinical use.")
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173","http://127.0.0.1:5173"], allow_credentials=False, allow_methods=["GET"], allow_headers=["*"])
 
 MODULES = [
- {"id":"endolab","name":"EndoLab AI","description":"Longitudinal endocrine laboratory review","status":"demo"},
- {"id":"glyco","name":"GlycoAI","description":"Glucose and CGM trend analytics","status":"demo"},
- {"id":"thyroid","name":"Thyroid AI","description":"Structured thyroid follow-up","status":"research"},
- {"id":"metabolic","name":"Metabolic Twin","description":"Metabolic marker and body-measurement trends","status":"research"},
- {"id":"obesity","name":"Obesity Intelligence","description":"Weight and lifestyle follow-up","status":"demo"},
- {"id":"hormone","name":"HormoneTrack","description":"Hormone panel trends","status":"demo"},
- {"id":"copilot","name":"Clinical Copilot","description":"Curated clinical knowledge workspace scaffold","status":"planned"},
- {"id":"patient360","name":"Patient 360","description":"Unified longitudinal patient view","status":"demo"},
- {"id":"analytics","name":"Doctor Analytics","description":"Platform readiness and dataset indicators","status":"demo"},
- {"id":"datasets","name":"Research Data","description":"Public UCI thyroid and diabetes research datasets","status":"real-data"}
+ {"id":"endolab","name":"EndoLab AI","description":"Longitudinal endocrine laboratory review; synthetic longitudinal fixtures and public NHANES/UCI research data","status":"demo+research"},
+ {"id":"glyco","name":"GlycoAI","description":"HbA1c and glucose trends; synthetic CGM-like traces and public NHANES/UCI benchmarks","status":"demo+research"},
+ {"id":"thyroid","name":"Thyroid AI","description":"Synthetic repeated TSH/FT4/FT3 and UCI thyroid research benchmark","status":"demo+research"},
+ {"id":"metabolic","name":"Metabolic Twin","description":"Synthetic longitudinal metabolic markers and public NHANES population measures","status":"demo+research"},
+ {"id":"obesity","name":"Obesity Intelligence","description":"Synthetic weight/BMI/waist trends and public NHANES body measurements","status":"demo+research"},
+ {"id":"hormone","name":"HormoneTrack","description":"Synthetic hormone observations and public NHANES sex-steroid panel","status":"demo+research"},
+ {"id":"copilot","name":"Clinical Copilot","description":"Synthetic workflow fixtures and curated public evidence references; no autonomous advice","status":"scaffold"},
+ {"id":"patient360","name":"Patient 360","description":"Synthetic longitudinal patient profiles; public NHANES tables linkable within cycle by SEQN","status":"demo+research"},
+ {"id":"analytics","name":"Doctor Analytics","description":"Synthetic workflow events and public dataset readiness metadata","status":"demo+research"},
+ {"id":"datasets","name":"Research Data","description":"UCI and CDC NHANES public research datasets with provenance manifests","status":"real-data"}
 ]
+
+def read_json(path: Path, default):
+    if not path.exists():
+        return default
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return default
+
+def public_dataset_records():
+    records = []
+    for manifest_path in (REAL_DATA / "manifest.json", REAL_DATA / "nhanes_2017_2018" / "manifest.json"):
+        records.extend(read_json(manifest_path, []))
+    return records
 
 @app.get("/api/health")
 def health():
-    return {"status":"ok","service":"endomind360-api","version":app.version,"data_mode":"public_research_plus_synthetic_demo","clinical_use":False}
+    return {"status":"ok","service":"endomind360-api","version":app.version,"data_mode":"synthetic_plus_public_research","clinical_use":False}
 
 @app.get("/api/modules")
 def modules():
@@ -75,12 +90,8 @@ def hormones(patient_id: str):
 
 @app.get("/api/datasets")
 def datasets():
-    manifest_path=REAL_DATA / "manifest.json"
-    if not manifest_path.exists():
-        return {"available":False,"datasets":[],"data_type":"public_deidentified_research","clinical_use":False,"message":"Public datasets not downloaded yet. Run: python scripts/download_public_datasets.py"}
-    records=json.loads(manifest_path.read_text(encoding="utf-8"))
     results=[]
-    for item in records:
+    for item in public_dataset_records():
         path=REAL_DATA / item["file"]
         if not path.exists():
             continue
@@ -92,10 +103,32 @@ def datasets():
                 if len(preview)<5:
                     preview.append({k:v for k,v in row.items()})
         results.append({**item,"columns_preview":columns[:16],"preview":preview})
-    return {"available":bool(results),"datasets":results,"data_type":"public_deidentified_research","clinical_use":False,"message":"Research benchmarks only; not clinical records."}
+    return {"available":bool(results),"datasets":results,"data_type":"public_deidentified_research","clinical_use":False,"message":"Research/population benchmarks only; not longitudinal clinical records."}
+
+@app.get("/api/data-sources")
+def data_sources():
+    synthetic=read_json(SYNTHETIC_DATA / "manifest.json", {})
+    public=public_dataset_records()
+    return {
+        "synthetic": {
+            "available": bool(synthetic),
+            "manifest": synthetic,
+            "notice": "Fictional engineering fixtures only; not clinical evidence."
+        },
+        "public_research": {
+            "available": bool(public),
+            "dataset_count": len(public),
+            "datasets": [{"dataset_id":x.get("dataset_id",x.get("slug")),"name":x.get("name",x.get("file_code")),"modules":x.get("modules",[]),"rows":x.get("rows"),"source_url":x.get("source_url")} for x in public]
+        },
+        "authorized_clinical_site_data": {
+            "available": False,
+            "notice": "Not connected. Requires partner authorization, governance approval and secure integration."
+        },
+        "clinical_use": False
+    }
 
 @app.get("/api/analytics/overview")
 def analytics():
-    manifest=REAL_DATA / "manifest.json"
-    count=len(json.loads(manifest.read_text(encoding="utf-8"))) if manifest.exists() else 0
-    return {"synthetic_patient_count":len(data.PATIENTS),"module_count":len(MODULES),"public_dataset_count":count,"data_mode":"public_research_plus_synthetic_demo","clinical_outcomes_validated":False,"trl5_status":"in_progress_not_verified"}
+    synthetic=read_json(SYNTHETIC_DATA / "manifest.json", {})
+    records=public_dataset_records()
+    return {"synthetic_patient_count":synthetic.get("patients",len(data.PATIENTS)),"module_count":len(MODULES),"public_dataset_count":len(records),"data_mode":"synthetic_plus_public_research","clinical_outcomes_validated":False,"trl5_status":"in_progress_not_verified"}
