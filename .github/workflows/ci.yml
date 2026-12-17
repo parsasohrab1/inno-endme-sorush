@@ -34,6 +34,7 @@ jobs:
           path: |
             data/synthetic/
             data/real/
+            docs/validation/test-cases/
           retention-days: 90
   frontend:
     runs-on: ubuntu-latest
