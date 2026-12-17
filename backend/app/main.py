@@ -16,15 +16,15 @@ app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173","http:
 
 MODULES = [
  {"id":"endolab","name":"EndoLab AI","description":"Longitudinal endocrine laboratory review; synthetic longitudinal fixtures and public NHANES/UCI research data","status":"demo+research"},
- {"id":"glyco","name":"GlycoAI","description":"HbA1c and glucose trends; synthetic CGM-like traces and public NHANES/UCI benchmarks","status":"demo+research"},
- {"id":"thyroid","name":"Thyroid AI","description":"Synthetic repeated TSH/FT4/FT3 and UCI thyroid research benchmark","status":"demo+research"},
- {"id":"metabolic","name":"Metabolic Twin","description":"Synthetic longitudinal metabolic markers and public NHANES population measures","status":"demo+research"},
+ {"id":"glyco","name":"GlycoAI","description":"Public real Dexcom G6 CGM research traces plus synthetic fixtures; cohort is small and prediabetes-focused","status":"real-public-research"},
+ {"id":"thyroid","name":"Thyroid AI","description":"UCI benchmark plus governed longitudinal TSH/FT4 import; real clinical cohort requires approved access","status":"access-required"},
+ {"id":"metabolic","name":"Metabolic Twin","description":"NHANES population measures and BIG IDEAs CGM context; longitudinal individual model requires authorized EHR data","status":"access-required"},
  {"id":"obesity","name":"Obesity Intelligence","description":"Synthetic weight/BMI/waist trends and public NHANES body measurements","status":"demo+research"},
- {"id":"hormone","name":"HormoneTrack","description":"Synthetic hormone observations and public NHANES sex-steroid panel","status":"demo+research"},
+ {"id":"hormone","name":"HormoneTrack","description":"NHANES sex-steroid panel plus governed longitudinal hormone EHR import lane","status":"access-required"},
  {"id":"copilot","name":"Clinical Copilot","description":"Synthetic workflow fixtures and curated public evidence references; no autonomous advice","status":"scaffold"},
  {"id":"patient360","name":"Patient 360","description":"Synthetic longitudinal patient profiles; public NHANES tables linkable within cycle by SEQN","status":"demo+research"},
  {"id":"analytics","name":"Doctor Analytics","description":"Synthetic workflow events and public dataset readiness metadata","status":"demo+research"},
- {"id":"datasets","name":"Research Data","description":"UCI and CDC NHANES public research datasets with provenance manifests","status":"real-data"}
+ {"id":"datasets","name":"Research Data","description":"UCI, CDC NHANES and PhysioNet BIG IDEAs CGM data with provenance manifests and model evaluation","status":"real-data"}
 ]
 
 def read_json(path: Path, default):
@@ -142,6 +142,36 @@ def data_sources():
             "file_present": CLINICAL_DATA.exists(),
             "notice": "Only approved de-identified partner/EHR exports. Never commit patient-level files to Git."
         },
+        "clinical_use": False
+    }
+
+@app.get("/api/research/cgm")
+def research_cgm():
+    path = CGM_DATA / "cgm_readings.csv"
+    manifest = read_json(CGM_DATA / "manifest.json", {})
+    if not path.exists():
+        return {"available": False, "manifest": manifest, "readings": [], "clinical_use": False}
+    readings = []
+    participants = set()
+    first_timestamp = None
+    last_timestamp = None
+    total = 0
+    with path.open(newline="", encoding="utf-8-sig") as f:
+        for row in csv.DictReader(f):
+            total += 1
+            participants.add(row.get("participant_id"))
+            stamp = row.get("timestamp")
+            first_timestamp = first_timestamp or stamp
+            last_timestamp = stamp
+            if len(readings) < 500:
+                readings.append(row)
+    return {
+        "available": True, "dataset": manifest.get("name"),
+        "source_url": manifest.get("source_url"), "license": manifest.get("license"),
+        "participant_count": len(participants), "reading_count": total,
+        "first_timestamp": first_timestamp, "last_timestamp": last_timestamp,
+        "readings_preview": readings, "manifest": manifest,
+        "cohort_notice": "Small high-normal/prediabetes research cohort; not representative of diagnosed diabetes or clinical treatment.",
         "clinical_use": False
     }
 
