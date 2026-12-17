@@ -50,3 +50,12 @@ def test_data_sources_report_real_cgm_lane():
     assert "real_cgm" in body
     assert body["real_cgm"]["notice"]
     assert "authorized_clinical_site_data" in body
+
+
+def test_public_cgm_endpoint_is_explicit_when_not_downloaded():
+    body=client.get("/api/research/cgm").json()
+    assert body["clinical_use"] is False
+    assert "available" in body
+    if body["available"]:
+        assert body["reading_count"] >= len(body["readings_preview"])
+        assert body["participant_count"] > 0
