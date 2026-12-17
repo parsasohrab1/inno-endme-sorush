@@ -115,7 +115,7 @@ def datasets():
                 if len(preview)<5:
                     preview.append({k:v for k,v in row.items()})
         results.append({**item,"columns_preview":columns[:16],"preview":preview})
-    return {"available":bool(results),"datasets":results,"data_type":"public_deidentified_research","clinical_use":False,"message":"Research/population benchmarks only; not longitudinal clinical records."}
+    return {"available":bool(results),"datasets":results,"data_type":"public_deidentified_research","clinical_use":False,"message":"Public research datasets include both cross-sectional population surveys and a small longitudinal CGM cohort; none is a connected local clinical-site record."}
 
 @app.get("/api/data-sources")
 def data_sources():
