@@ -14,17 +14,17 @@ A third lane, **authorized site data**, is intentionally not populated. It requi
 | Module | Synthetic coverage | Real public-data coverage | Important gap / boundary |
 |---|---|---|---|
 | EndoLab AI | Longitudinal HbA1c, glucose, TSH, FT4, FT3, lipids and hormone observations | NHANES HbA1c, fasting glucose, anthropometry, lipids and steroid-hormone panel; UCI thyroid benchmark | NHANES is cross-sectional; UCI thyroid benchmark is not a longitudinal lab record. |
-| GlycoAI | Longitudinal HbA1c and synthetic CGM-like readings | NHANES HbA1c/fasting glucose; UCI Pima diabetes benchmark | Public NHANES files here do not provide continuous CGM traces. Synthetic CGM-like data must not be used to claim CGM model validation. |
+| GlycoAI | Longitudinal HbA1c and synthetic CGM-like readings | BIG IDEAs PhysioNet v1.1.3: Dexcom G6 EGV every ~5 min, 16 participants, 8-10 days; NHANES HbA1c/fasting glucose; UCI Pima | BIG IDEAs is a small high-normal/prediabetes-risk cohort, not a type 1/type 2 diabetes treatment cohort; limited follow-up and date-shifted timestamps. |
 | Thyroid AI | Repeated TSH, FT4 and FT3 observations | UCI Thyroid Disease dataset 102 | Dataset 102 is a legacy classification benchmark with feature/label caveats; do not imply it is a contemporary longitudinal thyroid panel. |
-| Metabolic Twin | Repeated weight, BMI, waist, glucose and lipid markers | NHANES body measures, glucose and lipid files | Cross-sectional population data cannot validate within-person digital-twin predictions. |
+| Metabolic Twin | Repeated weight, BMI, waist, glucose and lipid markers | NHANES body measures, glucose and lipid files; BIG IDEAs CGM context | No open longitudinal weight/lab dataset is integrated; within-person digital-twin evaluation awaits authorized EHR exports. |
 | Obesity Intelligence | Repeated weight, BMI and waist measurements | NHANES BMX_J body measures | No longitudinal weight-loss intervention cohort in this initial public-data bundle. |
-| HormoneTrack | Repeated prolactin and sex-steroid-like measurements | NHANES SSTST_J surplus serum sex-steroid panel | Subsample eligibility, assay limits and sex/age context must be respected; not a complete endocrine panel. |
+| HormoneTrack | Repeated prolactin and sex-steroid-like measurements | NHANES SSTST_J surplus serum sex-steroid panel; governed longitudinal EHR import lane | NHANES is cross-sectional and limited to a surplus serum panel; repeated trajectories await authorized clinical hormone data. |
 | Clinical Copilot | Synthetic encounter/event summaries and workflow fixtures | Public dataset documentation/codebooks can serve as cited research context | No generated patient-specific advice; requires curated clinical guidelines and clinician review before clinical use. |
 | Patient 360 | Synthetic longitudinal patient profiles linking all module observations | NHANES tables can be joined using SEQN within the same survey cycle | SEQN is a survey linkage key, not a clinical patient ID; never merge across cycles without a documented protocol. |
 | Doctor Analytics | Synthetic clinic-level workflow and data-quality events | Aggregate dataset metadata and survey-level summaries | Public survey data do not represent a clinic's operational performance. |
 | Research Data | Synthetic manifests, data-quality test fixtures and model-evaluation metadata | UCI Thyroid (102), UCI Pima Diabetes (17), CDC NHANES 2017-2018 files listed below | Preserve license/terms, source URL, codebook, checksum and preprocessing lineage. |
 
-## Real public sources in this release
+## Additional real public source: continuous glucose monitoring\n\n- BIG IDEAs Lab Glycemic Variability and Wearable Device Data v1.1.3: https://physionet.org/content/big-ideas-glycemic-wearable/1.1.3/\n- DOI: 10.13026/aw6y-fc44; Open Data Commons Attribution License v1.0.\n- The downloader fetches only Dexcom CGM CSVs and demographics for participants 001-016. It intentionally does not download the full 34.1 GB wearable archive.\n- The cohort contains 16 adults with high-normal glycemia or prediabetes, not a representative diabetes cohort; CGM is approximately every five minutes over 8-10 days.\n\n## Real public sources in this release
 
 ### UCI Machine Learning Repository
 - Thyroid Disease, dataset 102: https://archive.ics.uci.edu/dataset/102/thyroid+disease
@@ -48,8 +48,7 @@ From repository root:
 ```powershell
 python scripts/generate_synthetic_clinical_data.py --patients 250 --seed 360
 python scripts/download_public_datasets.py
-python scripts/download_nhanes_public_data.py
-```
+python scripts/download_nhanes_public_data.py\npython scripts/download_big_ideas_cgm.py\npython scripts/evaluate_longitudinal_models.py\n```
 
 Outputs:
 - `data/synthetic/manifest.json` and four synthetic CSVs.
@@ -70,3 +69,4 @@ Outputs:
 ## TRL 5 boundary
 
 The synthetic generator and public-data connectors improve engineering readiness and enable reproducible research evaluation. They do **not** by themselves establish TRL 5. The target still requires a documented prototype demonstration in a relevant clinical environment, with authorized site data, clinician workflow evaluation, risk controls, security evidence and independent validation.
+\n## Longitudinal model evaluation and access boundary\n\n` scripts/evaluate_longitudinal_models.py` (without the leading space in the path) evaluates a transparent temporal linear-trend baseline for GlycoAI using public BIG IDEAs CGM. It also evaluates Thyroid AI, Metabolic Twin and HormoneTrack only when a de-identified, authorized clinical export is present at `data/real/authorized_clinical/longitudinal_measurements.csv`. Missing authorized data yields an explicit `insufficient_authorized_data` status, not fabricated metrics. See [CLINICAL-DATA-ACCESS.md](validation/CLINICAL-DATA-ACCESS.md) for the MIMIC-IV and partner-site data route, schema, SQL starter query and governance requirements.\n
