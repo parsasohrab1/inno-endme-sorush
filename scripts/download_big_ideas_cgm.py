@@ -33,9 +33,22 @@ def sha256(path: Path) -> str:
 
 
 def download(session: requests.Session, url: str, path: Path) -> None:
-    response = session.get(url, timeout=90)
-    response.raise_for_status()
-    path.write_bytes(response.content)
+    errors = []
+    candidates = [url]
+    if url.startswith("https://physionet.org/files/"):
+        object_key = url.split("/files/", 1)[1]
+        candidates.append("https://physionet-open.s3.us-east-1.amazonaws.com/" + object_key)
+    for candidate in candidates:
+        try:
+            response = session.get(candidate, timeout=90)
+            response.raise_for_status()
+            if not response.content:
+                raise RuntimeError("empty response")
+            path.write_bytes(response.content)
+            return
+        except Exception as exc:
+            errors.append(f"{candidate}: {exc}")
+    raise RuntimeError("All public PhysioNet/AWS mirrors failed: " + " | ".join(errors))
 
 
 def main() -> None:
