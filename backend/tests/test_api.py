@@ -38,3 +38,15 @@ def test_data_sources_separate_synthetic_public_and_site_data():
     assert "synthetic" in body
     assert "public_research" in body
     assert body["authorized_clinical_site_data"]["available"] is False
+
+
+def test_model_evaluation_endpoint_is_safe_before_data_download():
+    body=client.get("/api/model-evaluation").json()
+    assert body["clinical_use"] is False
+    assert "available" in body
+
+def test_data_sources_report_real_cgm_lane():
+    body=client.get("/api/data-sources").json()
+    assert "real_cgm" in body
+    assert body["real_cgm"]["notice"]
+    assert "authorized_clinical_site_data" in body
