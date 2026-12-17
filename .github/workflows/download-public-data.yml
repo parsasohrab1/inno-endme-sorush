@@ -1,0 +1,28 @@
+name: Download public research datasets
+on:
+  workflow_dispatch:
+  push:
+    branches: ["feature/endomind360-trl5"]
+    paths:
+      - "scripts/download_public_datasets.py"
+      - "data/real/README.md"
+      - ".github/workflows/download-public-data.yml"
+  schedule:
+    - cron: "30 4 1 * *"
+permissions:
+  contents: read
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r backend/requirements.txt
+      - run: python scripts/download_public_datasets.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: endomind360-public-datasets
+          path: data/real/
+          retention-days: 90

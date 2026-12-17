@@ -1,0 +1,47 @@
+name: EndoMind CI
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+    branches: [main]
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r backend/requirements.txt
+      - run: cd backend && pytest -q
+      - name: Generate deterministic synthetic cohort
+        run: python scripts/generate_synthetic_clinical_data.py --patients 50 --seed 360
+      - name: Download UCI public research datasets
+        run: python scripts/download_public_datasets.py
+      - name: Download CDC NHANES public research data
+        run: python scripts/download_nhanes_public_data.py
+      - name: Download real public CGM readings (BIG IDEAs)
+        run: python scripts/download_big_ideas_cgm.py
+      - name: Validate authorized clinical import boundary
+        run: python scripts/validate_clinical_import.py
+      - name: Generate endocrinologist review scenario pack
+        run: python scripts/generate_clinician_validation_pack.py
+      - name: Evaluate longitudinal research baselines
+        run: python scripts/evaluate_longitudinal_models.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: endomind360-synthetic-and-public-datasets
+          path: |
+            data/synthetic/
+            data/real/
+            docs/validation/test-cases/
+          retention-days: 90
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: cd frontend && npm install
+      - run: cd frontend && npm run build
