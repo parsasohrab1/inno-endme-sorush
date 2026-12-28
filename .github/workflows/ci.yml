@@ -22,6 +22,12 @@ jobs:
         run: python scripts/download_nhanes_public_data.py
       - name: Download real public CGM readings (BIG IDEAs)
         run: python scripts/download_big_ideas_cgm.py
+      - name: Install research forecast dependencies
+        run: pip install -r scripts/requirements-cgm.txt
+      - name: Test CGM forecast leakage boundaries
+        run: pytest -q scripts/tests/test_cgm_forecast.py
+      - name: Reproduce held-out CGM forecast results
+        run: python scripts/evaluate_cgm_forecast.py --out data/real/model_evaluation/cgm_forecast_evidence.json
       - name: Validate authorized clinical import boundary
         run: python scripts/validate_clinical_import.py
       - name: Generate endocrinologist review scenario pack
