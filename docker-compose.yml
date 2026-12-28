@@ -2,6 +2,8 @@ services:
   api:
     build: ./backend
     ports: ["8000:8000"]
+    volumes:
+      - ./docs/validation/cgm_forecast_evidence.json:/docs/validation/cgm_forecast_evidence.json:ro
     environment:
       - APP_ENV=development
   web:

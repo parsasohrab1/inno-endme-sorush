@@ -47,6 +47,19 @@ NHANES is de-identified population survey data and is primarily cross-sectional;
 - **Doctor Analytics:** synthetic clinic-workflow events and public dataset metadata; no real clinic operations data.
 - **Research Data:** provenance, manifests, checksums and data-quality research metadata for both lanes.
 
+### CGM participant-held-out research benchmark
+
+After the CGM download, install `scripts/requirements-cgm.txt` and run
+`python scripts/evaluate_cgm_forecast.py` from the repository root.
+It validates all 16 raw Dexcom file checksums and the demographics checksum
+against the pinned [publisher list](docs/validation/big_ideas_cgm_sha256.txt),
+excludes irregular and missing windows, and compares 30-minute-ahead forecasts
+with persistence using leave-one-participant-out evaluation. See
+[aggregate evidence](docs/validation/cgm_forecast_evidence.json).
+The GlycoAI dashboard displays aggregate research metrics only, not a deployed
+clinical predictor. External clinical workflow validation and physician review
+remain necessary before TRL 5 can be demonstrated.
+
 ### 3. Longitudinal research evaluation and authorized clinical data
 
 Run `python scripts/evaluate_longitudinal_models.py` after downloading BIG IDEAs and, where authorized, placing a de-identified longitudinal export at `data/real/authorized_clinical/longitudinal_measurements.csv`. The script uses chronological within-subject holdout and reports MAE/RMSE only when repeated observations are sufficient. It is a research linear-trend baseline, not clinical validation. Required schema, MIMIC-IV query example, governance and limitations are documented in [CLINICAL-DATA-ACCESS.md](docs/validation/CLINICAL-DATA-ACCESS.md).

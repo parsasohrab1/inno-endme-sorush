@@ -68,3 +68,13 @@ def test_validation_status_is_honest_before_physician_review():
     assert body["physician_review"] == "not_started"
     assert body["clinical_validation"] is False
     assert body["patient_data_required_for_current_review_sprint"] is False
+
+
+def test_cgm_forecast_evidence_is_research_only():
+    body=client.get("/api/research/cgm").json()
+    report=body["forecast_evidence"]
+    assert report["status"] == "research_internal_participant_holdout"
+    assert report["clinical_use"] is False
+    assert report["trl5_demonstrated"] is False
+    assert report["participants_evaluated"] == 16
+    assert report["data"]["publisher_checksum_verified"] is True
