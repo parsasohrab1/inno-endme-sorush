@@ -11,6 +11,7 @@ SYNTHETIC_DATA = ROOT / "data" / "synthetic"
 CGM_DATA = REAL_DATA / "big_ideas_cgm"
 CLINICAL_DATA = REAL_DATA / "authorized_clinical" / "longitudinal_measurements.csv"
 MODEL_REPORT = REAL_DATA / "model_evaluation" / "evaluation_report.json"
+CGM_FORECAST_EVIDENCE = ROOT / "docs" / "validation" / "cgm_forecast_evidence.json"
 CLINICIAN_PACK = ROOT / "docs" / "validation" / "test-cases" / "manifest.json"
 app = FastAPI(title="EndoMind 360 API", version="0.3.0", description="Clinician-supervised endocrine research dashboard; not for clinical use.")
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173","http://127.0.0.1:5173"], allow_credentials=False, allow_methods=["GET"], allow_headers=["*"])
@@ -150,8 +151,9 @@ def data_sources():
 def research_cgm():
     path = CGM_DATA / "cgm_readings.csv"
     manifest = read_json(CGM_DATA / "manifest.json", {})
+    evidence = read_json(CGM_FORECAST_EVIDENCE, {})
     if not path.exists():
-        return {"available": False, "manifest": manifest, "readings": [], "clinical_use": False}
+        return {"available": False, "manifest": manifest, "readings": [], "forecast_evidence": evidence, "clinical_use": False}
     readings = []
     participants = set()
     first_timestamp = None
@@ -172,6 +174,7 @@ def research_cgm():
         "participant_count": len(participants), "reading_count": total,
         "first_timestamp": first_timestamp, "last_timestamp": last_timestamp,
         "readings_preview": readings, "manifest": manifest,
+        "forecast_evidence": evidence,
         "cohort_notice": "Small high-normal/prediabetes research cohort; not representative of diagnosed diabetes or clinical treatment.",
         "clinical_use": False
     }
